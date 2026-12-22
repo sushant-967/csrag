@@ -1,5 +1,6 @@
 from chonkie import MarkdownChef, RecursiveChunker, RecursiveLevel, RecursiveRules, TableChunker, OverlapRefinery
 from langchain_core.documents import Document
+from temporalio import activity
 
 
 from app.config.settings import Settings
@@ -103,7 +104,8 @@ class SectionChunker:
             for index, part in enumerate(self._split(section_context), 1)
         ]
 
-    def chunk_sections(self, sections: list[PDFSection], source: str) -> list[Document]:
+    @activity.defn
+    async def chunk_sections(self, sections: list[PDFSection], source: str) -> list[Document]:
         chunks: list[Document] = []
         for section in sections:
             content = section.content.strip()

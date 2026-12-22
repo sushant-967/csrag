@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
+from temporalio import activity
 
 from app.repositories.document_model import DocumentRecord
 from app.schemas.document import Document, DocumentStatus
@@ -92,11 +93,11 @@ class DocumentRepository:
             )
             return [_to_document(record) for record in records]
 
-    def update_status(
+    @activity.defn
+    async def update_status(
         self,
         document_id: UUID,
         status: DocumentStatus,
-        *,
         chunk_count: int | None | _Unset = UNSET,
         error_message: str | None | _Unset = UNSET,
     ) -> Document:

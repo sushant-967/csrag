@@ -2,10 +2,11 @@ from uuid import UUID
 
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_qdrant import QdrantVectorStore
-from langchain_openai import OpenAIEmbeddings
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
+from temporalio import activity
 
 from app.config.settings import Settings
 
@@ -46,7 +47,8 @@ class VectorRepository:
             vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
         )
 
-    def upsert(self, document_id: UUID, documents: list[Document]) -> None:
+    @activity.defn
+    async def upsert(self, document_id: UUID, documents: list[Document]) -> None:
         payload = []
         for document in documents:
             metadata = dict(document.metadata)
@@ -66,5 +68,5 @@ class VectorRepository:
             client=QdrantClient(url=settings.qdrant_url),
             collection_name=settings.qdrant_collection,
             search_k=settings.search_k,
-            embedding=OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key),
+            embedding=HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2"),
         )

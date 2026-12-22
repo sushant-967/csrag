@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from temporalio import activity
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
@@ -68,7 +69,8 @@ class PdfParser:
                 f"PDF has {pages} pages, which exceeds the maximum of {self.max_pages}"
             )
 
-    def parse(self, pdf_path: Path) -> ParsedPdf:
+    @activity.defn
+    async def parse(self, pdf_path: str) -> ParsedPdf:
         path = Path(pdf_path)
         self.validate(path)
 
