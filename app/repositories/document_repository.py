@@ -116,7 +116,8 @@ class DocumentRepository:
                 record.error_message = error_message
             return _to_document(record)
 
-    def delete(self, document_id: UUID) -> bool:
+    @activity.defn(name="delete_document")
+    async def delete(self, document_id: UUID) -> bool:
         with self._sessions.begin() as session:
             record = session.get(DocumentRecord, document_id)
             if record is None:

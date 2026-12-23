@@ -5,7 +5,15 @@ from langchain_core.embeddings import Embeddings
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
-from qdrant_client.http.models import Distance, VectorParams
+from qdrant_client.http.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    FilterSelector,
+    MatchValue,
+    PayloadSchemaType,
+    VectorParams,
+)
 from temporalio import activity
 
 from app.config.settings import Settings
@@ -38,13 +46,17 @@ class VectorRepository:
         )
 
     def _ensure_collection(self) -> None:
-        if self.client.collection_exists(self.collection_name):
-            return
+        if not self.client.collection_exists(self.collection_name):
+            vector_size = len(self.embedding.embed_documents(["dummy_text"])[0])
+            self.client.create_collection(
+                collection_name=self.collection_name,
+                vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
+            )
 
-        vector_size = len(self.embedding.embed_documents(["dummy_text"])[0])
-        self.client.create_collection(
+        self.client.create_payload_index(
             collection_name=self.collection_name,
-            vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
+            field_name="metadata.document_id",
+            field_schema=PayloadSchemaType.KEYWORD,
         )
 
     @activity.defn
@@ -61,6 +73,23 @@ class VectorRepository:
 
     def search(self, query: str) -> list[Document]:
         return self.store.similarity_search(query, k=self.search_k)
+
+    @activity.defn(name="delete_vectors")
+    async def delete(self, document_id: UUID) -> None:
+        self.client.delete(
+            collection_name=self.collection_name,
+            points_selector=FilterSelector(
+                filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="metadata.document_id",
+                            match=MatchValue(value=str(document_id)),
+                        )
+                    ]
+                )
+            ),
+            wait=True,
+        )
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "VectorRepository":
