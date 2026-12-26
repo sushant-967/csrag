@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     search_k: int = Field(default=10, alias="CSRAG_SEARCH_K")
     embedding_model: str = Field(default="text-embedding-3-small", alias="CSRAG_EMBEDDING_MODEL")
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    decision_model: str = Field(default="gpt-6-luna", alias="CSRAG_DECISION_MODEL")
+    grade_correct_threshold: float = Field(default=0.7, alias="CSRAG_GRADE_CORRECT_THRESHOLD")
+    grade_incorrect_threshold: float = Field(default=0.3, alias="CSRAG_GRADE_INCORRECT_THRESHOLD")
+    sentence_keep_threshold: float = Field(default=0.5, alias="CSRAG_SENTENCE_KEEP_THRESHOLD")
+    utility_threshold: float = Field(default=0.5, alias="CSRAG_UTILITY_THRESHOLD")
+    generation_model: str = Field(default="gpt-6.3-astra", alias="CSRAG_GENERATION_MODEL")
+    rewrite_model: str = Field(default="gpt-6.3-astra", alias="CSRAG_REWRITE_MODEL")
 
     @field_validator("database_url")
     @classmethod
@@ -55,3 +62,15 @@ class Settings(BaseSettings):
         if value > 0:
             return value
         raise ValueError("must be greater than 0")
+
+    @field_validator(
+        "grade_correct_threshold",
+        "grade_incorrect_threshold",
+        "sentence_keep_threshold",
+        "utility_threshold",
+    )
+    @classmethod
+    def thresholds_are_probabilities(cls, value: float) -> float:
+        if 0 <= value <= 1:
+            return value
+        raise ValueError("must be between 0 and 1")
