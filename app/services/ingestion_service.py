@@ -19,7 +19,7 @@ class IngestionService:
     """Orchestrates PDF parsing, section chunking, and vector storage."""
 
     @workflow.run
-    async def ingest(self, pdf_path: str, *, document_id: UUID | None = None) -> list[Document]:
+    async def ingest(self, pdf_path: str, document_id: UUID | None = None) -> list[Document]:
         """Parse a PDF, chunk its sections, and store the chunks in Qdrant."""
         doc_id = document_id or workflow.uuid4()
 
